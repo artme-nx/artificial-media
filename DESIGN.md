@@ -49,10 +49,12 @@ mapped to Tailwind utilities via `@theme inline` in `app/globals.css`.
 
 ## Layout
 
-Asymmetric 12-column editorial grid. Selected Work uses irregular spans and vertical
-offsets (16:9 / 4:5 / 1:1 / 21:9 posters), not a uniform card grid. Sections change
-rhythm: sticky-heading index list (services), staggered oversized ghost numerals
-(process), off-center manifest (studio).
+Asymmetric, editorial, one dominant moment per viewport. Selected Work presents the
+six posters (16:9 / 4:5 / 1:1 / 21:9) on a draggable 3D cylinder carousel — structure
+adapted from an external component, skin fully rewritten to tokens (sharp-edged
+posters, mono labels, backfaces hidden); click opens the lightbox (video with sound
+once real work lands). Sections change rhythm: sticky-heading index list (services),
+staggered oversized ghost numerals (process), off-center manifest (studio).
 
 ## Quality gates
 

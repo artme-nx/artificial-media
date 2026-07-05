@@ -48,7 +48,8 @@ export default function Cursor() {
         "a, button, [data-cursor]"
       );
       setHovering(!!target);
-      setLabel(target?.dataset.cursor === "play" ? "Play" : null);
+      const cursorTag = target?.dataset.cursor;
+      setLabel(cursorTag ? cursorTag.charAt(0).toUpperCase() + cursorTag.slice(1) : null);
     };
     const onLeave = () => setVisible(false);
 

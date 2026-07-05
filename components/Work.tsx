@@ -1,24 +1,21 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { gsap } from "@/lib/gsap";
+import { memo, useLayoutEffect, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useAnimation,
+  useMotionValue,
+  useTransform,
+  type LegacyAnimationControls,
+} from "motion/react";
 import RevealLines from "@/components/RevealLines";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { work } from "@/content/site";
 
 type Slot = (typeof work.slots)[number];
 
-/* Irregular 12-column editorial placement — no uniform card grid. */
-const PLACEMENT = [
-  "md:col-start-1 md:col-end-9",
-  "md:col-start-9 md:col-end-13 md:mt-40",
-  "md:col-start-2 md:col-end-6 md:-mt-16",
-  "md:col-start-7 md:col-end-13 md:mt-24",
-  "md:col-start-1 md:col-end-6 md:mt-32",
-  "md:col-start-6 md:col-end-13 md:mt-64",
-];
-
-function Poster({ slot, index }: { slot: Slot; index: number }) {
+function Poster({ slot }: { slot: Slot }) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // Muted autoplay while in view, once real videos exist.
@@ -51,49 +48,103 @@ function Poster({ slot, index }: { slot: Slot; index: number }) {
         />
       ) : (
         <>
-          <span className="absolute left-5 top-5 flex items-center gap-2.5 font-mono text-label uppercase tracking-label text-muted">
+          <span className="absolute left-4 top-4 flex items-center gap-2 font-mono text-label uppercase tracking-label text-muted">
             <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
             {slot.label}
           </span>
-          <span className="absolute bottom-5 right-5 font-mono text-label tracking-label text-dim">
+          <span className="absolute bottom-4 right-4 font-mono text-label tracking-label text-dim">
             {slot.aspect.replace(" / ", ":")}
           </span>
         </>
       )}
-      <span className="absolute bottom-0 left-0 font-mono text-label text-dim opacity-0">
-        {String(index + 1).padStart(2, "0")}
-      </span>
     </div>
   );
 }
 
+/*
+ * 3D cylinder carousel — structure adapted from an external component,
+ * visual layer fully rewritten to design tokens (posters, borders, mono
+ * labels; no external imagery). Drag to spin, click a face to open.
+ */
+const Carousel = memo(function Carousel({
+  onOpen,
+  controls,
+  active,
+}: {
+  onOpen: (index: number) => void;
+  controls: LegacyAnimationControls;
+  active: boolean;
+}) {
+  const small = useMediaQuery("(max-width: 640px)");
+  const cylinderWidth = small ? 1100 : 1900;
+  const faceCount = work.slots.length;
+  const faceWidth = cylinderWidth / faceCount;
+  const radius = cylinderWidth / (2 * Math.PI);
+  const rotation = useMotionValue(0);
+  const transform = useTransform(rotation, (v) => `rotate3d(0, 1, 0, ${v}deg)`);
+
+  return (
+    <div
+      className="flex h-full items-center justify-center"
+      style={{ perspective: "1100px", transformStyle: "preserve-3d" }}
+    >
+      <motion.div
+        drag={active ? "x" : false}
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0}
+        dragMomentum={false}
+        data-cursor="drag"
+        className="relative flex h-full origin-center justify-center"
+        style={{ transform, rotateY: rotation, width: cylinderWidth, transformStyle: "preserve-3d" }}
+        onDrag={(_, info) => active && rotation.set(rotation.get() + info.offset.x * 0.05)}
+        onDragEnd={(_, info) =>
+          active &&
+          controls.start({
+            rotateY: rotation.get() + info.velocity.x * 0.05,
+            transition: { type: "spring", stiffness: 100, damping: 30, mass: 0.1 },
+          })
+        }
+        animate={controls}
+      >
+        {work.slots.map((slot, i) => (
+          <div
+            key={slot.label}
+            className="absolute flex h-full origin-center items-center justify-center px-2"
+            style={{
+              width: `${faceWidth}px`,
+              transform: `rotateY(${i * (360 / faceCount)}deg) translateZ(${radius}px)`,
+              backfaceVisibility: "hidden",
+            }}
+          >
+            <button
+              type="button"
+              data-cursor="play"
+              onClick={() => onOpen(i)}
+              className="block w-full text-left"
+            >
+              <Poster slot={slot} />
+            </button>
+          </div>
+        ))}
+      </motion.div>
+    </div>
+  );
+});
+
 export default function Work() {
-  const ref = useRef<HTMLElement>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const controls = useAnimation();
 
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    // Slight scrubbed drift on alternating items — the section's only motion.
-    const ctx = gsap.context(() => {
-      el.querySelectorAll<HTMLElement>("[data-work-item]").forEach((item, i) => {
-        gsap.to(item, {
-          yPercent: i % 2 === 0 ? -5 : 4,
-          ease: "none",
-          scrollTrigger: { trigger: item, start: "top bottom", end: "bottom top", scrub: true },
-        });
-      });
-    }, el);
-    return () => ctx.revert();
-  }, []);
+  const openSlot = (i: number) => {
+    setOpenIndex(i);
+    controls.stop();
+  };
 
   const open = openIndex !== null ? work.slots[openIndex] : null;
 
   return (
-    <section ref={ref} id="work" className="relative px-gutter py-section">
-      <div className="mb-20 flex items-end justify-between md:mb-28">
+    <section id="work" className="relative overflow-hidden px-gutter py-section">
+      <div className="mb-12 flex items-end justify-between md:mb-16">
         <RevealLines
           as="h2"
           className="font-display text-h2 font-bold uppercase leading-[0.92] tracking-display text-foreground"
@@ -102,21 +153,8 @@ export default function Work() {
         <span className="font-mono text-label uppercase tracking-label text-dim">01–06</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-y-16 md:grid-cols-12 md:gap-x-8 md:gap-y-0">
-        {work.slots.map((slot, i) => (
-          <motion.button
-            key={slot.label}
-            type="button"
-            data-work-item
-            data-cursor="play"
-            onClick={() => setOpenIndex(i)}
-            whileHover={{ scale: 1.015 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className={`block w-full text-left ${PLACEMENT[i]}`}
-          >
-            <Poster slot={slot} index={i} />
-          </motion.button>
-        ))}
+      <div className="relative h-[24rem] w-full sm:h-[30rem] md:h-[34rem]">
+        <Carousel onOpen={openSlot} controls={controls} active={openIndex === null} />
       </div>
 
       <AnimatePresence>

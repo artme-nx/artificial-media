@@ -1,0 +1,69 @@
+/* Design Tokens - Auto-generated from design/tokens.json */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-carbon-950: #0B0B0C;
+  --primitive-color-carbon-900: #121214;
+  --primitive-color-carbon-850: #17171A;
+  --primitive-color-carbon-800: #1E1E22;
+  --primitive-color-carbon-700: #2C2C31;
+  --primitive-color-signal-100: #EDEDE9;
+  --primitive-color-signal-300: #B9B9B2;
+  --primitive-color-signal-500: #84847C;
+  --primitive-color-signal-600: #7E7E76;
+  --primitive-color-rec-500: #E23B2E;
+  --primitive-color-rec-600: #C22F24;
+  --primitive-color-rec-900: #3D100C;
+  --primitive-font-display: var(--font-bricolage), 'Bricolage Grotesque', system-ui, sans-serif;
+  --primitive-font-sans: var(--font-instrument), 'Instrument Sans', system-ui, sans-serif;
+  --primitive-font-mono: var(--font-plex-mono), 'IBM Plex Mono', 'SF Mono', monospace;
+  --primitive-type-hero: clamp(3.4rem, 12.5vw, 12rem);
+  --primitive-type-h2: clamp(2.4rem, 6vw, 5.5rem);
+  --primitive-type-h3: clamp(1.4rem, 2.4vw, 2.1rem);
+  --primitive-type-lead: clamp(1.1rem, 1.6vw, 1.375rem);
+  --primitive-type-body: 1.0625rem;
+  --primitive-type-label: 0.6875rem;
+  --primitive-tracking-display: -0.045em;
+  --primitive-tracking-tight: -0.02em;
+  --primitive-tracking-label: 0.22em;
+  --primitive-space-section: clamp(7rem, 16vh, 12rem);
+  --primitive-space-gutter: clamp(1.25rem, 4vw, 4rem);
+  --primitive-motion-duration-micro: 180ms;
+  --primitive-motion-duration-base: 320ms;
+  --primitive-motion-duration-reveal: 1.1s;
+  --primitive-motion-duration-cine: 1.6s;
+  --primitive-motion-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --primitive-motion-ease-cine: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* === SEMANTIC === */
+:root {
+  --background: var(--primitive-color-carbon-950);
+  --foreground: var(--primitive-color-signal-100);
+  --surface: var(--primitive-color-carbon-900);
+  --surface-raised: var(--primitive-color-carbon-850);
+  --muted-foreground: var(--primitive-color-signal-500);
+  --dim-foreground: var(--primitive-color-signal-600);
+  --secondary-foreground: var(--primitive-color-signal-300);
+  --accent: var(--primitive-color-rec-500);
+  --accent-strong: var(--primitive-color-rec-600);
+  --accent-shadow: var(--primitive-color-rec-900);
+  --border: var(--primitive-color-carbon-800);
+  --border-strong: var(--primitive-color-carbon-700);
+  --ring: var(--primitive-color-signal-100);
+}
+
+/* === COMPONENT === */
+:root {
+  --nav-height: 4.5rem;
+  --nav-background: color-mix(in srgb, var(--background) 72%, transparent);
+  --button-background: var(--foreground);
+  --button-foreground: var(--background);
+  --button-hover-background: var(--accent);
+  --button-hover-foreground: var(--primitive-color-signal-100);
+  --poster-background: var(--primitive-color-carbon-900);
+  --poster-border: var(--border);
+  --cursor-size: 0.5rem;
+  --cursor-hover-size: 3.5rem;
+}

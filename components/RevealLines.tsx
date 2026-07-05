@@ -50,9 +50,9 @@ export default function RevealLines({
     return () => ctx.revert();
   }, [delay, immediate]);
 
-  const Tag = as as React.ElementType;
+  const Tag = as as "div";
   return (
-    <Tag ref={ref} className={className}>
+    <Tag ref={ref as React.Ref<HTMLDivElement>} className={className}>
       {lines.map((line, i) => (
         <span className="reveal-line-mask" key={i}>
           <span className="reveal-line">{line}</span>

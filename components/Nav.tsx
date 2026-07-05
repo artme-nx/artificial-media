@@ -1,9 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLenis } from "@/lib/SmoothScroll";
 import { hero } from "@/content/site";
+
+function subscribeScroll(callback: () => void) {
+  window.addEventListener("scroll", callback, { passive: true });
+  return () => window.removeEventListener("scroll", callback);
+}
+
+/**
+ * STAGE 0 of the hero intro owns the viewport — the nav stays hidden in
+ * the void and appears once the visitor scrolls out of it. Reduced-motion
+ * users skip the sequence, so they get the nav immediately.
+ */
+function useVeiled(): boolean {
+  return useSyncExternalStore(
+    subscribeScroll,
+    // The hero pin holds 360vh — the nav enters with the final squeeze.
+    () =>
+      window.scrollY < window.innerHeight * 3.2 &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => true
+  );
+}
 
 const LINKS = [
   { href: "#work", label: "Work" },
@@ -15,6 +36,7 @@ const LINKS = [
 export default function Nav() {
   const [open, setOpen] = useState(false);
   const lenis = useLenis();
+  const veiled = useVeiled();
 
   const go = (href: string) => (e: React.MouseEvent) => {
     e.preventDefault();
@@ -26,7 +48,12 @@ export default function Nav() {
   };
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 backdrop-blur-md" style={{ background: "var(--nav-background)" }}>
+    <header
+      className={`fixed inset-x-0 top-0 z-50 backdrop-blur-md transition-opacity duration-500 ${
+        veiled ? "pointer-events-none opacity-0" : "opacity-100"
+      }`}
+      style={{ background: "var(--nav-background)" }}
+    >
       <nav
         aria-label="Main"
         className="flex h-(--nav-height) items-center justify-between px-gutter"

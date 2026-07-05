@@ -15,6 +15,15 @@ import { work } from "@/content/site";
 
 type Slot = (typeof work.slots)[number];
 
+/*
+ * 3D rotation mechanics kept identical to the source ThreeDPhotoCarousel
+ * (perspective ring, angled faces, drag physics, layoutId expand) — only
+ * colors, typography and content are rewritten to design tokens.
+ */
+const duration = 0.15;
+const transition = { duration, ease: [0.32, 0.72, 0, 1] as const };
+const transitionOverlay = { duration: 0.5, ease: [0.32, 0.72, 0, 1] as const };
+
 function Poster({ slot }: { slot: Slot }) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -61,44 +70,50 @@ function Poster({ slot }: { slot: Slot }) {
   );
 }
 
-/*
- * 3D cylinder carousel — structure adapted from an external component,
- * visual layer fully rewritten to design tokens (posters, borders, mono
- * labels; no external imagery). Drag to spin, click a face to open.
- */
 const Carousel = memo(function Carousel({
-  onOpen,
+  handleClick,
   controls,
-  active,
+  isCarouselActive,
 }: {
-  onOpen: (index: number) => void;
+  handleClick: (slot: Slot, index: number) => void;
   controls: LegacyAnimationControls;
-  active: boolean;
+  isCarouselActive: boolean;
 }) {
-  const small = useMediaQuery("(max-width: 640px)");
-  const cylinderWidth = small ? 1100 : 1900;
+  const isScreenSizeSm = useMediaQuery("(max-width: 640px)");
+  const cylinderWidth = isScreenSizeSm ? 1100 : 1800;
   const faceCount = work.slots.length;
   const faceWidth = cylinderWidth / faceCount;
   const radius = cylinderWidth / (2 * Math.PI);
   const rotation = useMotionValue(0);
-  const transform = useTransform(rotation, (v) => `rotate3d(0, 1, 0, ${v}deg)`);
+  const transform = useTransform(
+    rotation,
+    (value) => `rotate3d(0, 1, 0, ${value}deg)`
+  );
 
   return (
     <div
       className="flex h-full items-center justify-center"
-      style={{ perspective: "1100px", transformStyle: "preserve-3d" }}
+      style={{
+        perspective: "1000px",
+        transformStyle: "preserve-3d",
+        willChange: "transform",
+      }}
     >
       <motion.div
-        drag={active ? "x" : false}
-        dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={0}
-        dragMomentum={false}
+        drag={isCarouselActive ? "x" : false}
         data-cursor="drag"
-        className="relative flex h-full origin-center justify-center"
-        style={{ transform, rotateY: rotation, width: cylinderWidth, transformStyle: "preserve-3d" }}
-        onDrag={(_, info) => active && rotation.set(rotation.get() + info.offset.x * 0.05)}
+        className="relative flex h-full origin-center cursor-grab justify-center active:cursor-grabbing"
+        style={{
+          transform,
+          rotateY: rotation,
+          width: cylinderWidth,
+          transformStyle: "preserve-3d",
+        }}
+        onDrag={(_, info) =>
+          isCarouselActive && rotation.set(rotation.get() + info.offset.x * 0.05)
+        }
         onDragEnd={(_, info) =>
-          active &&
+          isCarouselActive &&
           controls.start({
             rotateY: rotation.get() + info.velocity.x * 0.05,
             transition: { type: "spring", stiffness: 100, damping: 30, mass: 0.1 },
@@ -107,24 +122,27 @@ const Carousel = memo(function Carousel({
         animate={controls}
       >
         {work.slots.map((slot, i) => (
-          <div
-            key={slot.label}
-            className="absolute flex h-full origin-center items-center justify-center px-2"
+          <motion.div
+            key={`key-${slot.label}-${i}`}
+            data-cursor="play"
+            className="absolute flex h-full origin-center items-center justify-center p-2"
             style={{
               width: `${faceWidth}px`,
               transform: `rotateY(${i * (360 / faceCount)}deg) translateZ(${radius}px)`,
-              backfaceVisibility: "hidden",
             }}
+            onClick={() => handleClick(slot, i)}
           >
-            <button
-              type="button"
-              data-cursor="play"
-              onClick={() => onOpen(i)}
-              className="block w-full text-left"
+            <motion.div
+              layoutId={`work-${slot.label}`}
+              layout="position"
+              className="pointer-events-none w-full"
+              initial={{ filter: "blur(4px)" }}
+              animate={{ filter: "blur(0px)" }}
+              transition={transition}
             >
               <Poster slot={slot} />
-            </button>
-          </div>
+            </motion.div>
+          </motion.div>
         ))}
       </motion.div>
     </div>
@@ -132,15 +150,20 @@ const Carousel = memo(function Carousel({
 });
 
 export default function Work() {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [activeSlot, setActiveSlot] = useState<Slot | null>(null);
+  const [isCarouselActive, setIsCarouselActive] = useState(true);
   const controls = useAnimation();
 
-  const openSlot = (i: number) => {
-    setOpenIndex(i);
+  const handleClick = (slot: Slot) => {
+    setActiveSlot(slot);
+    setIsCarouselActive(false);
     controls.stop();
   };
 
-  const open = openIndex !== null ? work.slots[openIndex] : null;
+  const handleClose = () => {
+    setActiveSlot(null);
+    setIsCarouselActive(true);
+  };
 
   return (
     <section id="work" className="relative overflow-hidden px-gutter py-section">
@@ -153,52 +176,67 @@ export default function Work() {
         <span className="font-mono text-label uppercase tracking-label text-dim">01–06</span>
       </div>
 
-      <div className="relative h-[24rem] w-full sm:h-[30rem] md:h-[34rem]">
-        <Carousel onOpen={openSlot} controls={controls} active={openIndex === null} />
-      </div>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-[90] flex items-center justify-center bg-background/90 px-gutter backdrop-blur-sm"
-            onClick={() => setOpenIndex(null)}
-          >
+      <motion.div layout className="relative">
+        <AnimatePresence mode="sync">
+          {activeSlot && (
             <motion.div
-              initial={{ scale: 0.96, y: 16 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.97, y: 8 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="relative w-full max-w-5xl"
-              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0 }}
+              layoutId={`img-container-${activeSlot.label}`}
+              layout="position"
+              onClick={handleClose}
+              className="fixed inset-0 z-[90] m-5 flex items-center justify-center bg-background/95 backdrop-blur-sm md:m-36 lg:mx-[19rem]"
+              style={{ willChange: "opacity" }}
+              transition={transitionOverlay}
             >
-              {open.video ? (
-                // Sound on click-through: lightbox plays with audio.
-                <video src={open.video} poster={open.poster} controls autoPlay playsInline className="w-full" />
-              ) : (
-                <div
-                  className="relative flex w-full items-center justify-center border border-(--poster-border) bg-(--poster-background)"
-                  style={{ aspectRatio: open.aspect }}
-                >
-                  <span className="font-mono text-label uppercase tracking-label text-muted">
-                    {open.label}
-                  </span>
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => setOpenIndex(null)}
-                className="absolute -top-12 right-0 font-mono text-label uppercase tracking-label text-secondary transition-colors duration-200 hover:text-foreground"
+              <motion.div
+                layoutId={`work-${activeSlot.label}`}
+                className="w-full"
+                initial={{ scale: 0.5 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.5, duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
+                style={{ willChange: "transform" }}
               >
-                Close ✕
-              </button>
+                {activeSlot.video ? (
+                  // Sound on click-through: expanded view plays with audio.
+                  <video
+                    src={activeSlot.video}
+                    poster={activeSlot.poster}
+                    controls
+                    autoPlay
+                    playsInline
+                    className="max-h-full w-full"
+                  />
+                ) : (
+                  <div
+                    className="relative mx-auto flex items-center justify-center border border-(--poster-border) bg-(--poster-background)"
+                    style={{
+                      aspectRatio: activeSlot.aspect,
+                      width: `min(100%, calc(80svh * ${
+                        Number(activeSlot.aspect.split(" / ")[0]) /
+                        Number(activeSlot.aspect.split(" / ")[1])
+                      }))`,
+                    }}
+                  >
+                    <span className="font-mono text-label uppercase tracking-label text-muted">
+                      {activeSlot.label}
+                    </span>
+                  </div>
+                )}
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
+
+        <div className="relative h-[500px] w-full overflow-hidden">
+          <Carousel
+            handleClick={handleClick}
+            controls={controls}
+            isCarouselActive={isCarouselActive}
+          />
+        </div>
+      </motion.div>
     </section>
   );
 }

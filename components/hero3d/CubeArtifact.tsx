@@ -23,7 +23,7 @@ export default function CubeArtifact() {
   useFrame(() => {
     const g = group.current;
     if (!g) return;
-    g.visible = rig.burst < 0.06;
+    g.visible = rig.burst < 0.05;
     if (!g.visible) return;
     if (sphere.current) {
       const s = 1 - stage(rig.burst, 0.01, 0.055);

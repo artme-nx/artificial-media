@@ -56,7 +56,7 @@ export default function Hero() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       intro.progress = 1;
       intro.completed = true;
-      gsap.set("[data-hero-copy]", { autoAlpha: 1, pointerEvents: "auto" });
+      gsap.set("[data-hero-copy]", { autoAlpha: 1 });
       return;
     }
 
@@ -78,7 +78,6 @@ export default function Hero() {
             const eased = t * t * (3 - 2 * t);
             copy.style.opacity = String(eased);
             copy.style.visibility = eased > 0.01 ? "visible" : "hidden";
-            copy.style.pointerEvents = self.progress > 0.95 ? "auto" : "none";
           }
         },
       });
@@ -122,14 +121,14 @@ export default function Hero() {
           <a
             href="#contact"
             onClick={go("#contact")}
-            className="bg-(--button-background) px-7 py-4 font-mono text-label uppercase tracking-label text-(--button-foreground) transition-colors duration-300 hover:bg-(--button-hover-background) hover:text-(--button-hover-foreground)"
+            className="pointer-events-auto bg-(--button-background) px-7 py-4 font-mono text-label uppercase tracking-label text-(--button-foreground) transition-colors duration-300 hover:bg-(--button-hover-background) hover:text-(--button-hover-foreground)"
           >
             {hero.cta}
           </a>
           <a
             href="#work"
             onClick={go("#work")}
-            className="px-2 py-4 font-mono text-label uppercase tracking-label text-secondary transition-colors duration-200 hover:text-foreground"
+            className="pointer-events-auto px-2 py-4 font-mono text-label uppercase tracking-label text-secondary transition-colors duration-200 hover:text-foreground"
           >
             {hero.ctaSecondary} ↓
           </a>

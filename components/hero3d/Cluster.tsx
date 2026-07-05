@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import CubeArtifact from "./CubeArtifact";
@@ -176,26 +176,25 @@ function buildFrags(): Frag[] {
 }
 
 /**
- * The shards ARE the cube's glass: same smoked-transmission recipe as the
- * intact artifact (three's native transmission — one shared render pass),
- * so nothing changes color or texture at the moment of the break.
+ * The shards ARE the cube's glass. Alpha-blended smoked glass: shards stay
+ * partially see-through and see each other (native transmission can't do
+ * that — transmissive objects vanish from each other's refraction pass and
+ * read black), and it never fights the cube's own transmission buffer.
  */
 const shardGlass = new THREE.MeshPhysicalMaterial({
-  color: new THREE.Color("#e8e4e6"),
+  color: new THREE.Color("#2a2226"),
   metalness: 0,
-  roughness: 0.06,
-  transmission: 1,
-  ior: 1.5,
-  thickness: 0.14,
-  attenuationColor: new THREE.Color("#5a4648"),
-  attenuationDistance: 3.2,
-  clearcoat: 0.6,
-  clearcoatRoughness: 0.15,
-  envMapIntensity: 0.12,
+  roughness: 0.08,
+  transparent: true,
+  opacity: 0.62,
+  depthWrite: false,
+  clearcoat: 1,
+  clearcoatRoughness: 0.12,
+  envMapIntensity: 0.3,
 });
 
 const splinterGlass = shardGlass.clone();
-splinterGlass.thickness = 0.06;
+splinterGlass.opacity = 0.5;
 
 function Shard({ frag }: { frag: Frag }) {
   const mat = useRef<THREE.MeshStandardMaterial>(null);
@@ -231,7 +230,13 @@ function Shard({ frag }: { frag: Frag }) {
 const SPLINTER_COUNT = 40;
 
 /** Tiny chips that spray off the shell as it breaks. */
-function Splinters({ drift }: { drift: boolean }) {
+function Splinters({
+  drift,
+  followRef,
+}: {
+  drift: boolean;
+  followRef: React.RefObject<{ x: number; y: number }>;
+}) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
   const geometry = useMemo(() => {
@@ -286,13 +291,21 @@ function Splinters({ drift }: { drift: boolean }) {
   useFrame(({ clock }) => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    mesh.visible = rig.burst > 0.015;
+    mesh.visible = rig.burst > 0.05;
     if (!mesh.visible) return;
     const t = drift ? clock.getElapsedTime() : 0;
+    const px = followRef.current.x;
+    const py = -followRef.current.y;
     bases.forEach((b, i) => {
       const d = stage(rig.burst, b.d0, Math.min(b.d0 + 0.38, 1));
       dummy.position.lerpVectors(b.pos, b.outPos, d);
       dummy.position.lerp(b.clusterPos, rig.pull);
+      if (drift && rig.pull > 0.01) {
+        const align = Math.min(1, Math.max(0, (b.clusterPos.x * px) / 1.2 + (b.clusterPos.y * py) / 1.05));
+        const w = 0.18 + 0.82 * align;
+        dummy.position.x += px * 0.95 * w * rig.pull;
+        dummy.position.y += py * 0.65 * w * rig.pull;
+      }
       dummy.position.x += Math.sin(t * (0.26 + (i % 6) * 0.05) + b.ph) * 0.09 * d;
       dummy.position.y += Math.cos(t * (0.21 + (i % 4) * 0.07) + b.ph * 1.4) * 0.08 * d;
       dummy.position.z += Math.sin(t * (0.17 + (i % 5) * 0.04) + b.ph * 0.6) * 0.06 * d;
@@ -319,41 +332,66 @@ export default function Cluster({ drift }: { drift: boolean }) {
   const shell = useRef<THREE.Group>(null);
   const fragRefs = useRef<(THREE.Group | null)[]>([]);
   const follow = useRef({ x: 0, y: 0 });
+  const pointerNdc = useRef({ x: 0, y: 0 });
   const spin = useRef(0);
+
+  // Track the pointer on window, not the canvas: once the hero copy is
+  // on screen it overlays most of the viewport and would starve the
+  // canvas of pointermove events.
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      pointerNdc.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNdc.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
 
   const frags = useMemo(() => buildFrags(), []);
 
-  useFrame(({ clock, pointer }, delta) => {
+  useFrame(({ clock }, delta) => {
     const g = group.current;
     if (!g) return;
     const t = clock.getElapsedTime();
     const burst = rig.burst;
+    const pointer = pointerNdc.current;
 
     // One continuous root motion for cube AND shards: a slow tumble that
     // relaxes into the organism's sway as the mass shatters. The spin is
     // integrated, so the hand-over never jumps.
     if (drift) {
-      const k = 1 - Math.exp(-delta * 1.9);
+      // Snappier pointer tracking once the type is on screen.
+      const k = 1 - Math.exp(-delta * (1.9 + 4.2 * rig.pull));
       const f = follow.current;
       f.x += (pointer.x - f.x) * k;
       f.y += (-pointer.y - f.y) * k;
       spin.current += delta * (0.14 * (1 - burst) + 0.012 * burst);
-      g.rotation.y = spin.current + f.x * (1.1 - 0.85 * burst) + Math.sin(t * 0.05) * 0.14 * burst;
+      g.rotation.y =
+        spin.current + f.x * (1.1 - 0.85 * burst + 0.25 * rig.pull) + Math.sin(t * 0.05) * 0.14 * burst;
       g.rotation.x =
         0.35 * (1 - 0.85 * burst) +
         Math.sin(t * 0.09) * 0.08 * (1 - burst) +
         f.y * (0.7 - 0.5 * burst) +
         Math.sin(t * 0.08) * 0.03 * burst;
       g.rotation.z = Math.sin(t * 0.07) * 0.05 * (1 - burst);
-      g.position.x = f.x * 0.8 * burst;
-      g.position.y = f.y * 0.5 * burst + Math.sin(t * 0.11) * 0.05 * burst;
+      // Once the cluster settles, whole-body drift yields to the
+      // per-shard directional response below.
+      g.position.x = f.x * 0.8 * burst * (1 - 0.55 * rig.pull);
+      g.position.y = f.y * 0.5 * burst * (1 - 0.55 * rig.pull) + Math.sin(t * 0.11) * 0.05 * burst;
     } else {
       g.rotation.set(0.42, 0.72, 0);
     }
 
+    // Directional cursor response in the settled cluster: shards on the
+    // mouse's side lean toward it, the far side barely stirs. px/py is
+    // the damped pointer in world direction (f.y stores inverted Y).
+    const f2 = follow.current;
+    const px = f2.x;
+    const py = -f2.y;
+
     // Every shard detaches on its own beat and sails to its wide position.
-    if (shell.current) shell.current.visible = burst > 0.012;
-    if (burst > 0.012) {
+    if (shell.current) shell.current.visible = burst > 0.05;
+    if (burst > 0.05) {
       frags.forEach((fr, i) => {
         const m = fragRefs.current[i];
         if (!m) return;
@@ -370,6 +408,17 @@ export default function Cluster({ drift }: { drift: boolean }) {
           m.position.y += Math.cos(t * (0.31 + (i % 3) * 0.08) + i * 2.2) * 0.06 * d;
           m.position.z += Math.sin(t * (0.19 + (i % 4) * 0.05) + i * 1.2) * 0.05 * d;
           m.rotateZ(Math.sin(t * 0.21 + i) * 0.015 * d);
+          if (rig.pull > 0.01) {
+            // Same-side weighting: alignment of the shard's cluster seat
+            // with the pointer direction, clamped to [0, 1].
+            const align = Math.min(
+              1,
+              Math.max(0, (fr.clusterPos.x * px) / 1.15 + (fr.clusterPos.y * py) / 1.0)
+            );
+            const w = 0.18 + 0.82 * align;
+            m.position.x += px * 0.95 * w * rig.pull;
+            m.position.y += py * 0.65 * w * rig.pull;
+          }
         }
       });
     }
@@ -391,7 +440,7 @@ export default function Cluster({ drift }: { drift: boolean }) {
             <Shard frag={frag} />
           </group>
         ))}
-        <Splinters drift={drift} />
+        <Splinters drift={drift} followRef={follow} />
       </group>
     </group>
   );

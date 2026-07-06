@@ -92,6 +92,68 @@ body {
   }
 }
 
+/* Hero glitch letters: "IFICIAL" / "DIA" in the accent tone, rendered as
+   smoked glass — translucent gradient fill with a sheen band and a faint
+   bright rim, the 3D artifacts showing through. Mostly steady; every few
+   seconds the signal drops out briefly like TV interference. Hidden until
+   the intro completes (.glitch-live lands on the hero copy). */
+.hero-glitch {
+  display: inline-block;
+  background: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--accent) 62%, white) 0%,
+    var(--accent) 26%,
+    color-mix(in srgb, var(--accent) 46%, transparent) 52%,
+    color-mix(in srgb, var(--accent) 88%, transparent) 74%,
+    color-mix(in srgb, var(--accent) 70%, black) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--accent) 45%, white 12%);
+  opacity: 0;
+}
+
+[data-hero-copy].glitch-live .hero-glitch {
+  animation: hero-glitch 5.6s steps(1, end) 0.5s infinite;
+}
+
+[data-hero-copy].glitch-live .hero-glitch-b {
+  animation-duration: 4.7s;
+  animation-delay: 2.1s;
+}
+
+@keyframes hero-glitch {
+  /* long dark stretch — the signal is lost… */
+  0% { opacity: 0.1; transform: translateX(0); }
+  27% { opacity: 0.1; }
+  /* …it catches: a fast burst of flicker (original tempo)… */
+  28% { opacity: 0.9; }
+  30% { opacity: 0.2; transform: translateX(0.012em); }
+  32% { opacity: 1; transform: translateX(0); }
+  35% { opacity: 0.35; }
+  37% { opacity: 0.85; }
+  /* …lost again… */
+  40% { opacity: 0.12; }
+  58% { opacity: 0.12; }
+  /* …second burst… */
+  59% { opacity: 0.95; transform: translateX(-0.012em); }
+  61% { opacity: 0.25; transform: translateX(0); }
+  63% { opacity: 0.9; }
+  66% { opacity: 0.3; }
+  68% { opacity: 0.88; }
+  /* …and dark through the rest of the cycle. */
+  71% { opacity: 0.1; }
+  100% { opacity: 0.1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-glitch {
+    animation: none !important;
+    opacity: 0.85;
+  }
+}
+
 /* Film grain overlay */
 .grain::after {
   content: "";

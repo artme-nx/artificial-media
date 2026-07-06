@@ -182,19 +182,19 @@ function buildFrags(): Frag[] {
  * read black), and it never fights the cube's own transmission buffer.
  */
 const shardGlass = new THREE.MeshPhysicalMaterial({
-  color: new THREE.Color("#2a2226"),
+  color: new THREE.Color("#151114"),
   metalness: 0,
   roughness: 0.08,
   transparent: true,
-  opacity: 0.62,
+  opacity: 0.78,
   depthWrite: false,
   clearcoat: 1,
   clearcoatRoughness: 0.12,
-  envMapIntensity: 0.3,
+  envMapIntensity: 0.16,
 });
 
 const splinterGlass = shardGlass.clone();
-splinterGlass.opacity = 0.5;
+splinterGlass.opacity = 0.62;
 
 function Shard({ frag }: { frag: Frag }) {
   const mat = useRef<THREE.MeshStandardMaterial>(null);
@@ -306,9 +306,10 @@ function Splinters({
         dummy.position.x += px * 0.95 * w * rig.pull;
         dummy.position.y += py * 0.65 * w * rig.pull;
       }
-      dummy.position.x += Math.sin(t * (0.26 + (i % 6) * 0.05) + b.ph) * 0.09 * d;
-      dummy.position.y += Math.cos(t * (0.21 + (i % 4) * 0.07) + b.ph * 1.4) * 0.08 * d;
-      dummy.position.z += Math.sin(t * (0.17 + (i % 5) * 0.04) + b.ph * 0.6) * 0.06 * d;
+      const br = d * (1 + 0.9 * rig.pull);
+      dummy.position.x += Math.sin(t * (0.26 + (i % 6) * 0.05) + b.ph) * 0.09 * br;
+      dummy.position.y += Math.cos(t * (0.21 + (i % 4) * 0.07) + b.ph * 1.4) * 0.08 * br;
+      dummy.position.z += Math.sin(t * (0.17 + (i % 5) * 0.04) + b.ph * 0.6) * 0.06 * br;
       dummy.rotation.set(b.rot.x + t * 0.1 * d + d * 2.1, b.rot.y + d * 1.3, b.rot.z);
       dummy.scale.setScalar(b.s * (0.25 + 0.75 * d));
       dummy.updateMatrix();
@@ -374,10 +375,14 @@ export default function Cluster({ drift }: { drift: boolean }) {
         f.y * (0.7 - 0.5 * burst) +
         Math.sin(t * 0.08) * 0.03 * burst;
       g.rotation.z = Math.sin(t * 0.07) * 0.05 * (1 - burst);
-      // Once the cluster settles, whole-body drift yields to the
-      // per-shard directional response below.
-      g.position.x = f.x * 0.8 * burst * (1 - 0.55 * rig.pull);
-      g.position.y = f.y * 0.5 * burst * (1 - 0.55 * rig.pull) + Math.sin(t * 0.11) * 0.05 * burst;
+      // Settled state: the whole body gently levitates and clearly
+      // follows the cursor, on top of the per-shard response below.
+      g.position.x =
+        f.x * 0.8 * burst * (1 - 0.3 * rig.pull) + Math.sin(t * 0.07 + 1.3) * 0.06 * rig.pull;
+      g.position.y =
+        f.y * 0.5 * burst * (1 - 0.3 * rig.pull) +
+        Math.sin(t * 0.11) * 0.05 * burst +
+        Math.sin(t * 0.14) * 0.08 * rig.pull;
     } else {
       g.rotation.set(0.42, 0.72, 0);
     }
@@ -403,11 +408,13 @@ export default function Cluster({ drift }: { drift: boolean }) {
         m.quaternion.slerpQuaternions(fr.quat, fr.outQuat, d);
         m.quaternion.slerp(fr.clusterQuat, rig.pull);
         if (drift && d > 0.001) {
-          // Inner breathing — detached shards float against each other.
-          m.position.x += Math.sin(t * (0.23 + (i % 5) * 0.06) + i * 1.73) * 0.07 * d;
-          m.position.y += Math.cos(t * (0.31 + (i % 3) * 0.08) + i * 2.2) * 0.06 * d;
-          m.position.z += Math.sin(t * (0.19 + (i % 4) * 0.05) + i * 1.2) * 0.05 * d;
-          m.rotateZ(Math.sin(t * 0.21 + i) * 0.015 * d);
+          // Inner breathing — detached shards float against each other,
+          // swelling a touch once the cluster has settled.
+          const br = d * (1 + 0.9 * rig.pull);
+          m.position.x += Math.sin(t * (0.23 + (i % 5) * 0.06) + i * 1.73) * 0.07 * br;
+          m.position.y += Math.cos(t * (0.31 + (i % 3) * 0.08) + i * 2.2) * 0.06 * br;
+          m.position.z += Math.sin(t * (0.19 + (i % 4) * 0.05) + i * 1.2) * 0.05 * br;
+          m.rotateZ(Math.sin(t * 0.21 + i) * 0.015 * br);
           if (rig.pull > 0.01) {
             // Same-side weighting: alignment of the shard's cluster seat
             // with the pointer direction, clamped to [0, 1].

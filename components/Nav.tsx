@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLenis } from "@/lib/SmoothScroll";
+import { intro } from "@/components/hero3d/introState";
 import { hero } from "@/content/site";
 
 function subscribeScroll(callback: () => void) {
@@ -12,14 +13,16 @@ function subscribeScroll(callback: () => void) {
 
 /**
  * STAGE 0 of the hero intro owns the viewport — the nav stays hidden in
- * the void and appears once the visitor scrolls out of it. Reduced-motion
- * users skip the sequence, so they get the nav immediately.
+ * the void and appears once the visitor scrolls out of it. After the
+ * one-way intro completes (the hero unpins into a normal landing), the
+ * nav stays for good. Reduced-motion users get it immediately.
  */
 function useVeiled(): boolean {
   return useSyncExternalStore(
     subscribeScroll,
     // The hero pin holds 360vh — the nav enters with the final squeeze.
     () =>
+      !intro.completed &&
       window.scrollY < window.innerHeight * 3.2 &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     () => true

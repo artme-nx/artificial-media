@@ -3,18 +3,21 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { rig, stage } from "./introState";
+import { intro, rig, stage } from "./introState";
 import { scene as palette } from "./palette";
 
 /*
  * Stage 1: broad warm shaft from upper-left (soft volumetric cone).
- * Stage 2: red laser strikes the intact cube — dies with the burst.
- * Stage 3: green laser fires into the debris field.
+ * Stage 2: the red laser pierces the glass and lands ON THE SPHERE —
+ * it keeps pouring light into it for the whole ember-charge stretch of
+ * the scroll, and switches off a breath before the explosion.
  *
  * Laser anatomy (realistic look without postprocessing bloom):
  *   white-hot core → tight colored halo → wide faint fog sheath,
  *   all attenuating along the path, halo shimmering slightly, and a
  *   two-layer glint (hot core + colored corona) where the beam lands.
+ * The beam renders without depth testing, so it stays visible through
+ * the smoked glass on its way to the core.
  */
 
 function makeGlowTexture() {
@@ -125,6 +128,7 @@ function Laser({
               opacity={0}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
+              depthTest={false}
               side={THREE.DoubleSide}
               toneMapped={false}
             />
@@ -139,6 +143,7 @@ function Laser({
           opacity={0}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
+          depthTest={false}
           toneMapped={false}
         />
       </sprite>
@@ -150,6 +155,7 @@ function Laser({
           opacity={0}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
+          depthTest={false}
           toneMapped={false}
         />
       </sprite>
@@ -190,19 +196,15 @@ export default function Beams() {
   return (
     <>
       <WarmShaft />
-      {/* Red laser strikes the intact cube; it dies with the burst. */}
+      {/* The red laser lands on the sphere and feeds the ember charge;
+          it cuts out a breath before the explosion. */}
       <Laser
         from={[5.6, 0.7, 1.3]}
-        to={[0.82, -0.12, 0.55]}
+        to={[0.35, 0.04, 0.08]}
         color={palette.laserRed}
-        level={() => rig.b2 * rig.laser * (1 - rig.burst)}
-      />
-      {/* Green laser fires into the debris field while it hangs wide. */}
-      <Laser
-        from={[-1.3, -4.6, -2.1]}
-        to={[0.05, -0.32, -0.08]}
-        color={palette.laserGreen}
-        level={() => rig.b3 * rig.laser}
+        level={() =>
+          stage(intro.progress, 0.17, 0.24) * (1 - stage(intro.progress, 0.332, 0.348))
+        }
       />
     </>
   );

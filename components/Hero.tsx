@@ -70,8 +70,8 @@ export default function Hero() {
         pin: true,
         scrub: 1.2,
         onUpdate: (self) => {
+          if (intro.completed) return;
           intro.progress = self.progress;
-          intro.completed = self.progress > 0.98;
           if (copy) {
             // Copy fades in over the last stretch of the scrub (STAGE 4).
             const t = Math.min(1, Math.max(0, (self.progress - 0.88) / 0.1));
@@ -79,11 +79,30 @@ export default function Hero() {
             copy.style.opacity = String(eased);
             copy.style.visibility = eased > 0.01 ? "visible" : "hidden";
           }
+          // The intro is one-way: once it completes, unpin the hero and
+          // collapse the page into a normal landing — scrolling back up
+          // can never re-enter the sequence.
+          if (self.progress > 0.995) {
+            intro.completed = true;
+            intro.progress = 1;
+            if (copy) {
+              copy.style.opacity = "1";
+              copy.style.visibility = "visible";
+              // "IFICIAL" / "DIA" start cutting through the static.
+              copy.classList.add("glitch-live");
+            }
+            requestAnimationFrame(() => {
+              self.kill(true);
+              if (lenis.current) lenis.current.scrollTo(0, { immediate: true });
+              else window.scrollTo(0, 0);
+              ScrollTrigger.refresh();
+            });
+          }
         },
       });
     }, el);
     return () => ctx.revert();
-  }, []);
+  }, [lenis]);
 
   const go = (href: string) => (e: React.MouseEvent) => {
     e.preventDefault();
@@ -114,7 +133,10 @@ export default function Hero() {
       >
         <span className="mb-6 inline-block h-2 w-2 animate-pulse rounded-full bg-accent" aria-hidden />
         <h1 className="font-display text-hero font-bold uppercase leading-[0.86] tracking-display text-foreground">
-          Artificial <span className="ml-[0.6em] inline-block">Media</span>
+          Art<span className="hero-glitch">ificial</span>{" "}
+          <span className="ml-[0.6em] inline-block">
+            Me<span className="hero-glitch hero-glitch-b">dia</span>
+          </span>
         </h1>
         <p className="mt-8 max-w-xl text-lead text-secondary">{hero.descriptor}</p>
         <div className="mt-10 flex items-center gap-4">

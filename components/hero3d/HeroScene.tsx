@@ -29,17 +29,18 @@ function Director({ staticScene }: { staticScene: boolean }) {
     // Beams ignite on the intact cube…
     rig.b1 = stage(p, 0.03, 0.17);
     rig.b2 = stage(p, 0.17, 0.33);
-    // …the cube shatters for good — the debris is the organism from here on.
-    rig.burst = stage(p, 0.34, 0.5);
+    // …the cube shatters for good — a long, slow break: the shards take
+    // a wide stretch of scroll to sail apart before the squeeze begins.
+    rig.burst = stage(p, 0.35, 0.72);
     rig.b3 = stage(p, 0.4, 0.52);
-    // The last long stretch of scroll squeezes the swarm together.
-    rig.pull = stage(p, 0.56, 0.95);
-    rig.laser = 1 - 0.85 * stage(p, 0.6, 0.78);
+    // The last stretch of scroll squeezes the swarm together.
+    rig.pull = stage(p, 0.76, 0.97);
+    rig.laser = 1 - 0.85 * stage(p, 0.72, 0.86);
 
     // Approach the cube, jump back to take in the blast,
     // then ease in as the fragments huddle beside the type.
     const approach = stage(p, 0.03, 0.33);
-    camera.position.z = 5.9 - approach * 1.3 + rig.burst * 4.8 - rig.pull * 3.2;
+    camera.position.z = 7.4 - approach * 1.6 + rig.burst * 6.0 - rig.pull * 4.0;
     camera.position.x = 0.2 + rig.burst * 0.4 - rig.pull * 0.1;
     camera.position.y = 0.1 + rig.burst * 0.2 - rig.pull * 0.15;
     camera.lookAt(0, 0.05, 0);
@@ -51,12 +52,10 @@ function Director({ staticScene }: { staticScene: boolean }) {
 function Lights({ staticScene }: { staticScene: boolean }) {
   const key = useRef<THREE.SpotLight>(null);
   const red = useRef<THREE.PointLight>(null);
-  const green = useRef<THREE.PointLight>(null);
 
   useFrame(() => {
     if (key.current) key.current.intensity = staticScene ? 2.4 : 0.9 + rig.b1 * 2.4;
     if (red.current) red.current.intensity = staticScene ? 0.5 : 0.06 + rig.b2 * rig.laser * 0.55;
-    if (green.current) green.current.intensity = staticScene ? 0.25 : rig.b3 * rig.laser * 0.75;
   });
 
   return (
@@ -73,7 +72,6 @@ function Lights({ staticScene }: { staticScene: boolean }) {
       <pointLight ref={red} position={[3.2, -1, 1.5]} decay={0} intensity={0.16} color={palette.redFill} />
       {/* Warm rim backlight — ignites the cube's top edge like the reference. */}
       <spotLight position={[-3, 4.2, -2.8]} angle={0.7} penumbra={0.9} decay={0} intensity={2.6} color={palette.warmEdge} />
-      <pointLight ref={green} position={[-0.8, -3, -1.5]} decay={0} intensity={0} color={palette.laserGreen} />
       <ambientLight intensity={0.06} color={palette.coldFill} />
     </>
   );
@@ -92,7 +90,7 @@ export default function HeroScene({
         frameloop={paused ? "never" : "always"}
         dpr={[1, 1.5]}
         gl={{ antialias: true, powerPreference: "high-performance" }}
-        camera={{ fov: 40, position: [0.2, 0.1, 5.9] }}
+        camera={{ fov: 40, position: [0.2, 0.1, 7.4] }}
         onCreated={setupEnvironment}
       >
         <color attach="background" args={[palette.background]} />

@@ -93,22 +93,37 @@ export default function Hero() {
             }
             requestAnimationFrame(() => {
               self.kill(true);
-              // Kill any scroll momentum mid-flight (native touch fling
-              // included), or the collapsed page shoots far past the hero.
+              ScrollTrigger.refresh();
+              // Leftover momentum (iOS fling, trackpad inertia) would hurl
+              // the collapsed page far past the headline. Hold the landing
+              // pinned to the top for a beat — long enough for any inertia
+              // to die — and release early on a fresh touch.
               const doc = document.documentElement;
               const prevOverflow = doc.style.overflow;
               doc.style.overflow = "hidden";
               lenis.current?.stop();
               window.scrollTo(0, 0);
-              requestAnimationFrame(() => {
-                doc.style.overflow = prevOverflow;
+              const clamp = () => {
+                if (window.scrollY !== 0) window.scrollTo(0, 0);
+              };
+              window.addEventListener("scroll", clamp, { passive: true });
+              let done = false;
+              const finish = () => {
+                if (done) return;
+                done = true;
+                window.removeEventListener("scroll", clamp);
+                window.removeEventListener("touchstart", finish);
                 if (lenis.current) {
                   lenis.current.scrollTo(0, { immediate: true, force: true });
                   lenis.current.start();
                 }
-                ScrollTrigger.refresh();
                 window.scrollTo(0, 0);
-              });
+              };
+              setTimeout(() => {
+                doc.style.overflow = prevOverflow;
+              }, 150);
+              setTimeout(finish, 900);
+              window.addEventListener("touchstart", finish, { passive: true });
             });
           }
         },

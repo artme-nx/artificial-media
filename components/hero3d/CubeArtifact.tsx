@@ -35,7 +35,7 @@ function makeFlashTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
-export default function CubeArtifact() {
+export default function CubeArtifact({ lowPower }: { lowPower: boolean }) {
   const root = useRef<THREE.Group>(null);
   const glass = useRef<THREE.Group>(null);
   const sphere = useRef<THREE.Mesh>(null);
@@ -89,9 +89,9 @@ export default function CubeArtifact() {
             ior={1.5}
             chromaticAberration={0.04}
             anisotropicBlur={0.1}
-            samples={6}
-            resolution={512}
-            backside
+            samples={lowPower ? 4 : 6}
+            resolution={lowPower ? 256 : 512}
+            backside={!lowPower}
             backsideThickness={0.35}
             color="#e8e4e6"
             attenuationColor="#5a4648"

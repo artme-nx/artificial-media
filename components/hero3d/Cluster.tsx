@@ -227,15 +227,15 @@ function Shard({ frag }: { frag: Frag }) {
   );
 }
 
-const SPLINTER_COUNT = 40;
-
 /** Tiny chips that spray off the shell as it breaks. */
 function Splinters({
   drift,
   followRef,
+  count,
 }: {
   drift: boolean;
   followRef: React.RefObject<{ x: number; y: number }>;
+  count: number;
 }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
@@ -262,7 +262,7 @@ function Splinters({
       d0: number;
       ph: number;
     }[] = [];
-    for (let i = 0; i < SPLINTER_COUNT; i++) {
+    for (let i = 0; i < count; i++) {
       const face = FACES[Math.floor(rng() * 6)];
       const pos = face.n
         .clone()
@@ -286,7 +286,7 @@ function Splinters({
       });
     }
     return { bases: out, dummy: new THREE.Object3D() };
-  }, []);
+  }, [count]);
 
   useFrame(({ clock }) => {
     const mesh = meshRef.current;
@@ -321,14 +321,14 @@ function Splinters({
   return (
     <instancedMesh
       ref={meshRef}
-      args={[geometry, undefined, SPLINTER_COUNT]}
+      args={[geometry, undefined, count]}
       material={splinterGlass}
       visible={false}
     />
   );
 }
 
-export default function Cluster({ drift }: { drift: boolean }) {
+export default function Cluster({ drift, lowPower }: { drift: boolean; lowPower: boolean }) {
   const group = useRef<THREE.Group>(null);
   const shell = useRef<THREE.Group>(null);
   const fragRefs = useRef<(THREE.Group | null)[]>([]);
@@ -433,7 +433,7 @@ export default function Cluster({ drift }: { drift: boolean }) {
 
   return (
     <group ref={group}>
-      <CubeArtifact />
+      <CubeArtifact lowPower={lowPower} />
       <group ref={shell} visible={false}>
         {frags.map((frag, i) => (
           <group
@@ -447,7 +447,7 @@ export default function Cluster({ drift }: { drift: boolean }) {
             <Shard frag={frag} />
           </group>
         ))}
-        <Splinters drift={drift} followRef={follow} />
+        <Splinters drift={drift} followRef={follow} count={lowPower ? 22 : 40} />
       </group>
     </group>
   );

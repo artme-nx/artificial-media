@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { Canvas, useFrame, type RootState } from "@react-three/fiber";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import Cluster from "./Cluster";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import Haze from "./Haze";
 import Beams from "./Beams";
 import { intro, rig, stage } from "./introState";
@@ -84,11 +85,14 @@ export default function HeroScene({
   paused: boolean;
   staticScene: boolean;
 }) {
+  // Phones and small screens get a lighter scene: native DPR 1, cheaper
+  // glass and fewer splinters — same choreography, no stutter.
+  const lowPower = useMediaQuery("(pointer: coarse), (max-width: 767px)");
   return (
     <div className="absolute inset-0">
       <Canvas
         frameloop={paused ? "never" : "always"}
-        dpr={[1, 1.5]}
+        dpr={lowPower ? 1 : [1, 1.5]}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         camera={{ fov: 40, position: [0.2, 0.1, 7.4] }}
         onCreated={setupEnvironment}
@@ -99,7 +103,7 @@ export default function HeroScene({
         <Director staticScene={staticScene} />
         <Lights staticScene={staticScene} />
 
-        <Cluster drift={!staticScene} />
+        <Cluster drift={!staticScene} lowPower={lowPower} />
         <Haze drift={!staticScene} />
         <Beams />
 

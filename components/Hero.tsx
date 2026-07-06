@@ -93,9 +93,22 @@ export default function Hero() {
             }
             requestAnimationFrame(() => {
               self.kill(true);
-              if (lenis.current) lenis.current.scrollTo(0, { immediate: true });
-              else window.scrollTo(0, 0);
-              ScrollTrigger.refresh();
+              // Kill any scroll momentum mid-flight (native touch fling
+              // included), or the collapsed page shoots far past the hero.
+              const doc = document.documentElement;
+              const prevOverflow = doc.style.overflow;
+              doc.style.overflow = "hidden";
+              lenis.current?.stop();
+              window.scrollTo(0, 0);
+              requestAnimationFrame(() => {
+                doc.style.overflow = prevOverflow;
+                if (lenis.current) {
+                  lenis.current.scrollTo(0, { immediate: true, force: true });
+                  lenis.current.start();
+                }
+                ScrollTrigger.refresh();
+                window.scrollTo(0, 0);
+              });
             });
           }
         },
